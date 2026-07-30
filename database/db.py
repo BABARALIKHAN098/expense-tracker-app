@@ -305,6 +305,57 @@ def get_category_breakdown_for_user(
         conn.close()
 
 
+def get_expense_by_id(expense_id: int, user_id: int | None = None):
+    """Return the expense row matching `expense_id`, or None.
+
+    If `user_id` is provided, the lookup is restricted to that owner so a
+    route can do the ownership check in a single query. This is the function
+    the /expenses/<id>/edit route uses to decide whether to show the form
+    (and is the primary ownership check). The `update_expense` WHERE clause
+    re-checks the owner as defence-in-depth.
+    """
+    conn = get_db()
+    try:
+        if user_id is None:
+            return conn.execute(
+                "SELECT * FROM expenses WHERE id = ?", (expense_id,)
+            ).fetchone()
+        return conn.execute(
+            "SELECT * FROM expenses WHERE id = ? AND user_id = ?",
+            (expense_id, user_id),
+        ).fetchone()
+    finally:
+        conn.close()
+
+
+def update_expense(
+    expense_id: int,
+    user_id: int,
+    amount: float,
+    category: str,
+    date: str,
+    description: str | None,
+) -> int:
+    """Update the expense owned by `user_id` and return the row count changed.
+
+    The `AND user_id = ?` clause is a defence-in-depth check: even if the
+    route layer's ownership check has a bug, this UPDATE cannot touch a
+    row owned by a different user. The route treats `rowcount == 0` as 404.
+    """
+    conn = get_db()
+    try:
+        cur = conn.execute(
+            "UPDATE expenses "
+            "SET amount = ?, category = ?, date = ?, description = ? "
+            "WHERE id = ? AND user_id = ?",
+            (amount, category, date, description, expense_id, user_id),
+        )
+        conn.commit()
+        return cur.rowcount
+    finally:
+        conn.close()
+
+
 def create_user(name: str, email: str, password_hash: str) -> int:
     """Insert a new user and return the new row's id. Caller passes an already-hashed password.
 

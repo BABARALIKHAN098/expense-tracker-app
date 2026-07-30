@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}Edit expense — Spendly{% endblock %}
+
+{% block head %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/edit_expense.css') }}">
+{% endblock %}
+
+{% block content %}
+{# ----------------------------------------------------------------
+   Helper: pick the displayed value for a field.
+   On a validation re-render (form was non-empty), prefer what the user
+   just typed so they don't lose their typing. On a fresh GET, fall back
+   to the row's stored value.
+   ---------------------------------------------------------------- #}
+{% macro field(name, default) -%}
+    {% if form and form.get(name) is not none and form.get(name) != "" %}
+        {{ form[name] }}
+    {% else %}
+        {{ default }}
+    {% endif %}
+{%- endmacro %}
+
+<section class="edit-section">
+    <div class="edit-container">
+
+        <header class="edit-header">
+            <a href="{{ url_for('profile') }}" class="edit-back">← Back to profile</a>
+            <h1 class="edit-title">Edit expense</h1>
+            <p class="edit-subtitle">Update the details and save to apply the change.</p>
+        </header>
+
+        {% if error %}
+        <div class="edit-error" role="alert">
+            {{ error }}
+        </div>
+        {% endif %}
+
+        <form class="edit-form"
+              method="post"
+              action="{{ url_for('edit_expense', id=expense.id) }}">
+            <div class="edit-field">
+                <label class="edit-label" for="edit-amount">Amount</label>
+                <input
+                    id="edit-amount"
+                    class="edit-input"
+                    type="number"
+                    name="amount"
+                    step="0.01"
+                    min="0.01"
+                    value="{{ field('amount', expense.amount) }}"
+                    required
+                >
+            </div>
+
+            <div class="edit-field">
+                <label class="edit-label" for="edit-category">Category</label>
+                <select id="edit-category" class="edit-input" name="category" required>
+                    {% for cat in allowed_categories %}
+                    <option value="{{ cat }}"
+                        {% if field('category', expense.category) == cat %}selected{% endif %}>
+                        {{ cat }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="edit-field">
+                <label class="edit-label" for="edit-date">Date</label>
+                <input
+                    id="edit-date"
+                    class="edit-input"
+                    type="date"
+                    name="date"
+                    value="{{ field('date', expense.date) }}"
+                    required
+                >
+            </div>
+
+            <div class="edit-field">
+                <label class="edit-label" for="edit-description">Description</label>
+                <input
+                    id="edit-description"
+                    class="edit-input"
+                    type="text"
+                    name="description"
+                    maxlength="200"
+                    placeholder="Optional note"
+                    value="{{ field('description', expense.description or '') }}"
+                >
+            </div>
+
+            <div class="edit-actions">
+                <button type="submit" class="edit-submit">Save changes</button>
+                <a href="{{ url_for('profile') }}" class="edit-cancel">Cancel</a>
+            </div>
+        </form>
+
+    </div>
+</section>
+{% endblock %}

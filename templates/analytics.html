@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics — Spendly{% endblock %}
+
+{% block head %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/analytics.css') }}">
+{% endblock %}
+
+{% block content %}
+<section class="analytics-section">
+    <div class="analytics-container">
+
+        <span class="analytics-eyebrow">Analytics</span>
+
+        <h1 class="analytics-title">
+            Coming <em>soon.</em>
+        </h1>
+
+        <p class="analytics-lead">
+            We're building something exciting. Check back soon to see
+            beautiful insights about your spending&mdash;patterns,
+            trends, and the story behind every rupee.
+        </p>
+
+        <div class="analytics-hints">
+            <span class="analytics-hint">
+                <span class="analytics-hint-dot"></span>
+                Monthly trends
+            </span>
+            <span class="analytics-hint">
+                <span class="analytics-hint-dot"></span>
+                Category breakdowns
+            </span>
+            <span class="analytics-hint">
+                <span class="analytics-hint-dot"></span>
+                Spending patterns
+            </span>
+        </div>
+
+        <a href="{{ url_for('profile') }}" class="analytics-back">
+            &larr; Back to profile
+        </a>
+
+    </div>
+</section>
+{% endblock %}

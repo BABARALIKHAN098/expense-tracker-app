@@ -3,7 +3,7 @@ import re
 import sqlite3
 from datetime import date
 
-from flask import Flask, render_template, request, redirect, url_for, session
+from flask import Flask, render_template, request, redirect, url_for, session, abort
 
 from database.db import (
     get_db,
@@ -17,6 +17,8 @@ from database.db import (
     get_top_category_for_user,
     get_recent_expenses_for_user,
     get_category_breakdown_for_user,
+    get_expense_by_id,
+    update_expense,
     ALLOWED_CATEGORIES,
 )
 from database.auth import hash_password, verify_password
@@ -53,6 +55,24 @@ def _parse_profile_filters():
         category = None
 
     return start_date, end_date, category
+
+
+def _valid_amount(value):
+    """Return a positive float amount, or None if invalid.
+
+    Rules: must parse as a number > 0. Empty / non-numeric / negative / zero
+    all return None so the caller can show a single error message.
+    """
+    s = (value or "").strip()
+    if not s:
+        return None
+    try:
+        amount = float(s)
+    except ValueError:
+        return None
+    if amount <= 0:
+        return None
+    return amount
 
 app = Flask(__name__)
 # Override the SECRET_KEY env var in production. The dev fallback is intentionally
@@ -255,14 +275,89 @@ def profile():
     )
 
 
+@app.route("/analytics")
+def analytics():
+    user_id = session.get("user_id")
+    if user_id is None:
+        return redirect(url_for("login"))
+    return render_template("analytics.html")
+
+
 @app.route("/expenses/add")
 def add_expense():
     return "Add expense — coming in Step 7"
 
 
-@app.route("/expenses/<int:id>/edit")
+@app.route("/expenses/<int:id>/edit", methods=["GET", "POST"])
 def edit_expense(id):
-    return "Edit expense — coming in Step 8"
+    # Auth + ownership in one place: any GET or POST without a valid owner
+    # returns 404, NOT 403, so we never leak whether the expense exists.
+    user_id = session.get("user_id")
+    if user_id is None:
+        return redirect(url_for("login"))
+
+    expense = get_expense_by_id(id, user_id=user_id)
+    if expense is None:
+        abort(404)
+
+    if request.method == "GET":
+        return render_template(
+            "edit_expense.html",
+            expense=expense,
+            allowed_categories=ALLOWED_CATEGORIES,
+            form={},  # empty: GET uses the row's own values, not form echo
+            error=None,
+        )
+
+    # POST — validate, update, redirect.
+    amount_raw = (request.form.get("amount") or "").strip()
+    category = (request.form.get("category") or "").strip()
+    date_raw = (request.form.get("date") or "").strip()
+    description = (request.form.get("description") or "").strip() or None
+
+    amount = _valid_amount(amount_raw)
+    valid_date = _valid_date(date_raw)
+
+    error = None
+    if amount is None:
+        error = "Please enter a positive amount."
+    elif category not in ALLOWED_CATEGORIES:
+        error = "Please pick one of the seven categories."
+    elif valid_date is None:
+        error = "Please enter a valid date."
+
+    if error is not None:
+        # Echo the user's submitted values back so the form doesn't reset.
+        # The `expense` row still drives the fallback so a partially-typed
+        # submission still has a sensible display.
+        return render_template(
+            "edit_expense.html",
+            expense=expense,
+            allowed_categories=ALLOWED_CATEGORIES,
+            form={
+                "amount": amount_raw,
+                "category": category,
+                "date": date_raw,
+                "description": description or "",
+            },
+            error=error,
+        )
+
+    # rowcount == 0 only if the row vanished between the GET and the POST
+    # (e.g. concurrent delete). Treat as 404 — update_expense already
+    # verified user_id in its WHERE clause.
+    changed = update_expense(
+        expense_id=id,
+        user_id=user_id,
+        amount=amount,
+        category=category,
+        date=valid_date,
+        description=description,
+    )
+    if changed == 0:
+        abort(404)
+
+    return redirect(url_for("profile"))
 
 
 @app.route("/expenses/<int:id>/delete")

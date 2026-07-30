@@ -1,0 +1,122 @@
+/* ------------------------------------------------------------------ */
+/* Analytics page                                                      */
+/* ------------------------------------------------------------------ */
+/* All colors come from existing CSS variables defined in style.css.   */
+/* No raw hex values.                                                  */
+/* ------------------------------------------------------------------ */
+
+.analytics-section {
+    padding: 5rem 2rem 6rem;
+    min-height: calc(100vh - 60px - 100px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.analytics-container {
+    max-width: 720px;
+    width: 100%;
+    margin: 0 auto;
+    text-align: center;
+}
+
+/* Eyebrow / page label */
+.analytics-eyebrow {
+    display: inline-block;
+    font-family: var(--font-body);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: var(--accent-light);
+    padding: 0.45rem 1rem;
+    border-radius: 999px;
+    margin-bottom: 2rem;
+}
+
+/* Headline */
+.analytics-title {
+    font-family: var(--font-display);
+    font-size: clamp(2.75rem, 6vw, 4.5rem);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    margin-bottom: 1.25rem;
+}
+
+.analytics-title em {
+    font-style: italic;
+    color: var(--accent);
+}
+
+/* Description */
+.analytics-lead {
+    font-size: 1.05rem;
+    line-height: 1.7;
+    color: var(--ink-muted);
+    max-width: 520px;
+    margin: 0 auto 2.5rem;
+}
+
+/* Feature preview hints row */
+.analytics-hints {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-bottom: 3rem;
+}
+
+.analytics-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: var(--paper-card);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 0.5rem 1rem;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--ink-soft);
+}
+
+.analytics-hint-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent-2);
+    display: inline-block;
+}
+
+/* Back link */
+.analytics-back {
+    display: inline-block;
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--ink-soft);
+    border-bottom: 1px solid transparent;
+    transition: color 0.2s, border-color 0.2s;
+    text-decoration: none;
+}
+
+.analytics-back:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+    .analytics-section {
+        padding: 3rem 1.25rem 4rem;
+    }
+
+    .analytics-hints {
+        gap: 0.5rem;
+    }
+
+    .analytics-hint {
+        font-size: 0.8rem;
+        padding: 0.4rem 0.8rem;
+    }
+}
