@@ -19,6 +19,7 @@ from database.db import (
     get_category_breakdown_for_user,
     get_expense_by_id,
     update_expense,
+    delete_expense as delete_expense_row,
     ALLOWED_CATEGORIES,
 )
 from database.auth import hash_password, verify_password
@@ -26,6 +27,25 @@ from database.auth import hash_password, verify_password
 # YYYY-MM-DD — strict, so junk like "not-a-date" or "2025-1-1" is rejected
 # before it reaches the DB layer.
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+# Used to render "12 Apr 2025" style short dates. Kept module-scope so the
+# /expenses/<id>/delete route can format its summary card the same way the
+# profile table does, without re-defining the list inline.
+_MONTH_NAMES = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+]
+
+
+def _format_short_date(iso_date):
+    """Render "YYYY-MM-DD" as "12 Apr 2025". Falls back to the input on bad data."""
+    if not iso_date:
+        return ""
+    try:
+        y, m, d = iso_date.split("-")
+        return f"{int(d)} {_MONTH_NAMES[int(m) - 1][:3]} {y}"
+    except (ValueError, IndexError):
+        return iso_date
 
 
 def _valid_date(value):
@@ -193,13 +213,9 @@ def profile():
 
     # Format member-since as "Joined <Month> <Year>" without importing
     # datetime into the template. SQLite default is "YYYY-MM-DD HH:MM:SS".
-    month_names = [
-        "January", "February", "March", "April", "May", "June",
-        "July", "August", "September", "October", "November", "December",
-    ]
     date_part = (user["created_at"] or "").split(" ")[0]
     year, month, _ = date_part.split("-")
-    member_since = f"Joined {month_names[int(month) - 1]} {year}"
+    member_since = f"Joined {_MONTH_NAMES[int(month) - 1]} {year}"
 
     expense_count = count_expenses_for_user(user_id)
     total_spent = get_total_spent_for_user(user_id)
@@ -232,15 +248,9 @@ def profile():
     # Format each row's date as "12 Apr 2025" and amount as ₹1,234.56.
     display_rows = []
     for row in recent_expenses:
-        iso_date = row["date"] or ""
-        try:
-            y, m, d = iso_date.split("-")
-            short_date = f"{int(d)} {month_names[int(m) - 1][:3]} {y}"
-        except (ValueError, IndexError):
-            short_date = iso_date
         display_rows.append({
             "id": row["id"],
-            "date": short_date,
+            "date": _format_short_date(row["date"]),
             "description": row["description"] or "—",
             "category": row["category"],
             "amount": f"₹{row['amount']:,.2f}",
@@ -360,9 +370,37 @@ def edit_expense(id):
     return redirect(url_for("profile"))
 
 
-@app.route("/expenses/<int:id>/delete")
+@app.route("/expenses/<int:id>/delete", methods=["GET", "POST"])
 def delete_expense(id):
-    return "Delete expense — coming in Step 9"
+    # Auth + ownership in one place: any GET or POST without a valid owner
+    # returns 404, NOT 403, so we never leak whether the expense exists.
+    user_id = session.get("user_id")
+    if user_id is None:
+        return redirect(url_for("login"))
+
+    expense = get_expense_by_id(id, user_id=user_id)
+    if expense is None:
+        abort(404)
+
+    if request.method == "GET":
+        # Pre-format the date and amount so the template stays dumb and
+        # matches the look of the row in the profile table.
+        return render_template(
+            "delete_expense.html",
+            expense=expense,
+            display_date=_format_short_date(expense["date"]),
+            display_amount=f"₹{expense['amount']:,.2f}",
+        )
+
+    # POST — delete the row, then redirect to /profile.
+    # rowcount == 0 only if the row vanished between the GET and the POST
+    # (e.g. concurrent delete). Treat as 404 — delete_expense already
+    # verified user_id in its WHERE clause.
+    removed = delete_expense_row(expense_id=id, user_id=user_id)
+    if removed == 0:
+        abort(404)
+
+    return redirect(url_for("profile"))
 
 
 if __name__ == "__main__":

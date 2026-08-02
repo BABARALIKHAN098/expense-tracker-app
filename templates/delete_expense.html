@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Delete expense — Spendly{% endblock %}
+
+{% block head %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/delete_expense.css') }}">
+{% endblock %}
+
+{% block content %}
+<section class="delete-section">
+    <div class="delete-container">
+
+        <header class="delete-header">
+            <a href="{{ url_for('profile') }}" class="delete-back">← Back to profile</a>
+            <h1 class="delete-title">Delete this expense?</h1>
+            <p class="delete-subtitle">This action cannot be undone.</p>
+        </header>
+
+        <div class="delete-summary" aria-label="Expense details">
+            <div class="delete-summary-row">
+                <span class="delete-summary-label">Date</span>
+                <span class="delete-summary-value">{{ display_date }}</span>
+            </div>
+            <div class="delete-summary-row">
+                <span class="delete-summary-label">Description</span>
+                <span class="delete-summary-value">{{ expense.description or "—" }}</span>
+            </div>
+            <div class="delete-summary-row">
+                <span class="delete-summary-label">Category</span>
+                <span class="delete-summary-value">
+                    <span class="profile-badge profile-badge--{{ expense.category | lower }}">
+                        {{ expense.category }}
+                    </span>
+                </span>
+            </div>
+            <div class="delete-summary-row delete-summary-row--amount">
+                <span class="delete-summary-label">Amount</span>
+                <span class="delete-summary-value delete-summary-amount">{{ display_amount }}</span>
+            </div>
+        </div>
+
+        <form class="delete-form"
+              method="post"
+              action="{{ url_for('delete_expense', id=expense.id) }}">
+            <div class="delete-actions">
+                <button type="submit" class="delete-submit">Yes, delete</button>
+                <a href="{{ url_for('profile') }}" class="delete-cancel">Cancel</a>
+            </div>
+        </form>
+
+    </div>
+</section>
+{% endblock %}
