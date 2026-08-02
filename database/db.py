@@ -356,6 +356,25 @@ def update_expense(
         conn.close()
 
 
+def delete_expense(expense_id: int, user_id: int) -> int:
+    """Delete the expense owned by `user_id` and return the row count removed.
+
+    The `AND user_id = ?` clause is a defence-in-depth check: even if the
+    route layer's ownership check has a bug, this DELETE cannot touch a
+    row owned by a different user. The route treats `rowcount == 0` as 404.
+    """
+    conn = get_db()
+    try:
+        cur = conn.execute(
+            "DELETE FROM expenses WHERE id = ? AND user_id = ?",
+            (expense_id, user_id),
+        )
+        conn.commit()
+        return cur.rowcount
+    finally:
+        conn.close()
+
+
 def create_user(name: str, email: str, password_hash: str) -> int:
     """Insert a new user and return the new row's id. Caller passes an already-hashed password.
 

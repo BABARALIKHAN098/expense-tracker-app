@@ -322,6 +322,42 @@
     text-align: right;
 }
 
+/* Per-row action links — sit inline in the actions cell.
+   Edit is neutral ink; Delete is destructive (uses --danger). */
+.profile-tx-actions {
+    white-space: nowrap;
+    display: flex;
+    gap: 0.85rem;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+.profile-tx-edit {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--ink-soft);
+    text-decoration: none;
+    transition: color 0.15s ease;
+}
+
+.profile-tx-edit:hover {
+    color: var(--accent);
+    text-decoration: underline;
+}
+
+.profile-tx-delete {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--danger);
+    text-decoration: none;
+    transition: color 0.15s ease;
+}
+
+.profile-tx-delete:hover {
+    color: var(--danger);
+    text-decoration: underline;
+}
+
 /* ------------------------------------------------------------------ */
 /* Category badges                                                     */
 /* ------------------------------------------------------------------ */

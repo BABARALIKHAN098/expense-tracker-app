@@ -118,6 +118,8 @@
                                 <td class="profile-tx-actions">
                                     <a class="profile-tx-edit"
                                        href="{{ url_for('edit_expense', id=tx.id) }}">Edit</a>
+                                    <a class="profile-tx-delete"
+                                       href="{{ url_for('delete_expense', id=tx.id) }}">Delete</a>
                                 </td>
                             </tr>
                             {% endfor %}
